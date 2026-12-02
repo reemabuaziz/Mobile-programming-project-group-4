@@ -33,7 +33,10 @@ object ExchangeRules {
     val conditions = listOf("Like New", "Good", "Used")
     val exchangeTypes = listOf("Free", "Exchange")
     val pickupAreas = listOf("Engineering College", "Computer Science College", "Library", "Student Center")
-    fun validEmail(email: String) = Regex("^[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\\.)*iau\\.edu\\.sa$", RegexOption.IGNORE_CASE).matches(email.trim())
+    fun validEmail(email: String) = Regex(
+        "^[A-Za-z0-9._%+-]+@(?:(?:[A-Za-z0-9-]+\\.)*iau\\.edu\\.sa|gmail\\.com)$",
+        RegexOption.IGNORE_CASE
+    ).matches(email.trim())
     fun draftError(d: ListingDraft): String? = when {
         d.title.trim().length < 3 -> "Enter an item title (at least 3 characters)."
         d.category !in categories -> "Choose a category."

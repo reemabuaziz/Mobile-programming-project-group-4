@@ -91,7 +91,7 @@ class FirebaseExchangeRepository(
 
     private fun checkEmail(email: String) {
         require(ExchangeRules.validEmail(email)) {
-            "Use your IAU university email."
+            "Use your IAU university email or Gmail account."
         }
     }
 

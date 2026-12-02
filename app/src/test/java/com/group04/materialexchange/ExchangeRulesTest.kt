@@ -8,11 +8,14 @@ import org.junit.Test
 class ExchangeRulesTest {
     private val item=MaterialItem("1","Arduino","Boards","Good",1,"Free","Library","owner","Owner",photo="arduino")
     private val validDraft=ListingDraft("Arduino","Boards","Good","1","Free","Library","arduino")
-    @Test fun universityEmailRejectsLookalikeDomains() {
+    @Test fun emailAcceptsUniversityAndGmailDomains() {
         assertTrue(ExchangeRules.validEmail("2240005931@iau.edu.sa"))
+        assertTrue(ExchangeRules.validEmail("user@gmail.com"))
         assertFalse(ExchangeRules.validEmail("user@iau.edu.sa.evil.com"))
-        assertFalse(ExchangeRules.validEmail("user@gmail.com"))
+        assertFalse(ExchangeRules.validEmail("user@gmail.com.evil.com"))
+        assertFalse(ExchangeRules.validEmail("user@hotmail.com"))
         assertFalse(ExchangeRules.validEmail("@iau.edu.sa"))
+        assertFalse(ExchangeRules.validEmail("@gmail.com"))
     }
     @Test fun invalidQuantitiesAndMissingPhotoAreRejected() {
         assertNull(ExchangeRules.draftError(validDraft))
