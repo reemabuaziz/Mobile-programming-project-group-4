@@ -56,7 +56,9 @@ class LocalExchangeRepository(context: Context) : ExchangeRepository {
         save()
     }
     override suspend fun signIn(email: String, password: String) = withContext(Dispatchers.IO) {
-        require(ExchangeRules.validEmail(email)) { "Use your IAU university email." }
+        require(ExchangeRules.validEmail(email)) {
+            "Use your IAU university email or Gmail account."
+        }
         val a = accounts.firstOrNull { it.getString("email").equals(email.trim(), true) }
         require(a != null && hash(password, a.getString("salt")) == a.getString("hash")) { "Email or password is incorrect. Try the demo account below." }
         mutableData.value = data.value.copy(student = Student(a.getString("id"), a.getString("name"), a.getString("email")))
@@ -64,7 +66,9 @@ class LocalExchangeRepository(context: Context) : ExchangeRepository {
     }
     override suspend fun register(name: String, email: String, password: String) = withContext(Dispatchers.IO) {
         require(name.trim().length >= 2) { "Enter your full name." }
-        require(ExchangeRules.validEmail(email)) { "Use an IAU university email (name@iau.edu.sa)." }
+        require(ExchangeRules.validEmail(email)) {
+            "Use an IAU university email or Gmail account."
+        }
         require(password.length >= 8) { "Use at least 8 characters for your password." }
         require(accounts.none { it.getString("email").equals(email.trim(), true) }) { "This email already has a local account. Sign in instead." }
         val student = Student(id(), name.trim(), email.trim().lowercase())
