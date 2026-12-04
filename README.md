@@ -225,3 +225,16 @@ AI-assisted implementation and documentation should be reviewed and understood b
 ---
 
 **Project Material Exchange — Reuse More. Waste Less.**
+
+## Individual Contribution Summary
+
+### Girl 1 – Application Logic Testing
+
+- Implemented and executed six unit tests for application business rules.
+- Tested university email validation.
+- Tested listing quantity validation and missing photos.
+- Tested own-item requests and unavailable items.
+- Tested duplicate requests and retrying rejected requests.
+- All six unit tests passed successfully.
+
+**Limitation:** Testing requests for quantities greater than available stock was not applicable because the current application does not allow users to specify a requested quantity.
