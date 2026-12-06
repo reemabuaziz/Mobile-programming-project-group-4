@@ -1,102 +1,191 @@
-System Architecture — Project Material Exchange
+# System Architecture — Project Material Exchange
 
-1. Overview
+## 1. Overview
 
-Project Material Exchange is an Android application that helps university students publish, browse, and request reusable project materials.
+Project Material Exchange is an Android application that enables university students to publish, browse, and request reusable academic project materials.
 
-The application follows a layered architecture consisting of the UI, Domain, and Data layers, which interact with Firebase backend services.
+The application uses a layered, MVVM-based architecture with Jetpack Compose, Kotlin Coroutines, StateFlow, and Firebase backend services.
 
-2. UI Layer
+## 2. Architecture Layers
 
-The UI layer displays information to the user, receives user interactions, and presents the current screen state.
+### UI Layer
 
-Planned classes:
+The UI layer displays application data, handles user interactions, and provides navigation between screens.
 
-* ItemDetailsRoute
-* ItemDetailsScreen
-* ItemDetailsViewModel
-* MyActivityViewModel
+Main components:
 
-UI state and events:
+- MainActivity
+- AppNavGraph
+- HomeFeedScreen
+- ItemDetailsScreen
+- CreateListingScreen
+- EditListingScreen
+- MyActivityScreen
+- SignInScreen
+- CreateAccountScreen
+- NotificationsScreen
+- ProfileScreen
 
-* ItemDetailsUiState
-* RequestClicked
+AppNavGraph connects the screens and collects application state using collectAsStateWithLifecycle.
 
-Data flow:
+### ViewModel Layer
 
-* UI events flow from ItemDetailsScreen to ItemDetailsViewModel.
-* UI state flows from ItemDetailsViewModel to ItemDetailsRoute and then to ItemDetailsScreen.
+ExchangeViewModel manages application state and coordinates user actions with the repository.
 
-The UI layer must not access repositories or Firebase services directly.
+Its responsibilities include:
 
-3. Domain Layer
+- Managing authentication and profile actions.
+- Publishing and editing material listings.
+- Sending and responding to exchange requests.
+- Completing exchanges.
+- Exposing application data through StateFlow.
+- Managing loading states, errors, and retry actions.
+- Executing asynchronous operations using Kotlin Coroutines.
 
-The Domain layer contains the application’s business logic and defines repository interfaces.
+### Domain Layer
 
-Planned use cases:
+The Domain.kt file defines the application models, business rules, repository interface, and request use case.
 
-* RequestMaterialUseCase
-* ObserveListingUseCase
-* ObserveRequestEligibilityUseCase
-* ObserveSentRequestsUseCase
+Main components:
 
-Repository interfaces:
+- Student
+- MaterialItem
+- MaterialRequest
+- ExchangeNotice
+- ExchangeData
+- ListingDraft
+- ExchangeRules
+- ExchangeRepository
+- RequestMaterialUseCase
 
-* RequestRepository
-* ListingRepository
-* SessionRepository
+ExchangeRules provides validation for email addresses, listing information, quantities, and request eligibility.
 
-The Domain layer defines the operations required by the application without depending directly on Firebase SDK implementation details.
+ExchangeRepository defines the operations required by the application without exposing Firebase-specific implementation details.
 
-4. Data Layer
+### Data Layer
 
-The Data layer implements the repository interfaces and communicates with remote data sources.
+The Data layer manages communication with Firebase and provides application data to the ViewModel.
 
-Planned repository implementations:
+Main components:
 
-* RequestRepositoryImpl
-* ListingRepositoryImpl
-* SessionRepositoryImpl
+- FirebaseExchangeRepository
+- FirebaseListingDataSource
+- FirebaseRequestDataSource
+- ListingPhotoStorage
+- LocalExchangeRepository
 
-Planned data sources:
+FirebaseExchangeRepository is the active repository used by ExchangeViewModel.
 
-* RequestRemoteDataSource
-* ListingRemoteDataSource
-* SessionDataSource
+FirebaseListingDataSource manages material listing operations and observation.
 
-The repository implementations connect the Domain layer to the required remote data sources. Firebase-specific operations are handled within the Data layer.
+FirebaseRequestDataSource manages exchange requests, request responses, completion, and in-app notifications.
 
-5. Backend Services
+LocalExchangeRepository is also included in the source code but is not the active repository used by ExchangeViewModel.
 
-The application uses the following Firebase services:
+## 3. Firebase Backend
 
-* Firebase Authentication: Handles user authentication and identity.
-* Cloud Firestore: Stores application data, including listings and requests.
-* Firebase Cloud Storage: Stores listing images and other uploaded files.
+The application integrates Firebase services for authentication and persistent application data.
 
-The Data layer communicates with these services through the Firebase SDK.
+### Firebase Authentication
 
-6. Request Material Data Flow
+- Email and password registration.
+- Email and password sign-in.
+- Google sign-in.
+- Password reset.
+- User session management.
 
-The request material feature follows these steps:
+### Cloud Firestore
 
-1. The user interacts with ItemDetailsScreen.
-2. The screen sends a RequestClicked event to ItemDetailsViewModel.
-3. ItemDetailsViewModel invokes RequestMaterialUseCase.
-4. The use case communicates through the RequestRepository interface.
-5. RequestRepositoryImpl handles the repository operation and uses RequestRemoteDataSource when remote access is required.
-6. The Data layer communicates with the appropriate Firebase service.
-7. The operation result returns through the Data and Domain layers to the ViewModel.
-8. ItemDetailsViewModel updates ItemDetailsUiState.
-9. ItemDetailsRoute passes the updated state to ItemDetailsScreen, which displays the result.
+The application uses the following collections:
 
-7. Architecture Rules
+| Collection | Purpose |
+|---|---|
+| users | Student profiles |
+| listings | Material listings |
+| requests | Material exchange requests |
+| notifications | In-app exchange notifications |
 
-1. The UI layer handles screen rendering, user events, and UI state.
-2. The Domain layer contains use cases and repository interfaces.
-3. The Data layer implements the repository interfaces defined by the Domain layer.
-4. The UI layer must not access Firebase services directly.
-5. UI events flow upward from the screen to the ViewModel, while UI state flows downward to the screen.
-6. Firebase-specific implementation details remain in the Data layer.
+Firestore snapshot listeners synchronize application data with the user interface.
 
-Note: This document describes the planned architecture and class responsibilities; it does not imply that every listed class or operation has already been implemented.
+Firestore transactions are used to maintain consistency during request creation, acceptance, rejection, and exchange completion.
+
+## 4. Request Material Data Flow
+
+1. The user selects a material in ItemDetailsScreen.
+2. The request callback in AppNavGraph calls ExchangeViewModel.request().
+3. ExchangeViewModel invokes RequestMaterialUseCase.
+4. RequestMaterialUseCase calls ExchangeRepository.requestMaterial().
+5. FirebaseExchangeRepository verifies the current user session.
+6. FirebaseRequestDataSource validates the request and executes a Firestore transaction.
+7. The transaction saves the request with PENDING status and creates an in-app notification for the material owner.
+8. Firestore snapshot listeners observe changes to requests and notifications.
+9. FirebaseExchangeRepository updates ExchangeData through StateFlow.
+10. AppNavGraph collects the updated state, allowing the relevant screens to display the latest information.
+
+## 5. Architecture Flow
+
+```text
+Jetpack Compose UI
+        |
+        v
+AppNavGraph / UI Callbacks
+        |
+        v
+ExchangeViewModel
+        |
+        v
+RequestMaterialUseCase
+        |
+        v
+ExchangeRepository
+        |
+        v
+FirebaseExchangeRepository
+        |
+        v
+Firebase Data Sources
+        |
+        v
+Firebase Backend
+```
+
+Updated data flows back to the UI through repository StateFlow and Firestore snapshot listeners.
+
+## 6. Request and Listing Lifecycle
+
+| Action | Request Status | Listing Status |
+|---|---|---|
+| Send request | Pending | Available |
+| Accept request | Accepted | Reserved |
+| Reject request | Rejected | Unchanged |
+| Complete exchange | Completed | Completed |
+
+The application prevents users from requesting their own materials and validates material availability.
+
+Existing pending or accepted requests are not duplicated. Previously rejected or cancelled requests may be submitted again when the material remains available.
+
+The current request workflow operates at the listing level and does not support selecting a separate requested quantity.
+
+## 7. Android Platform Integration
+
+The application also includes:
+
+- Local notifications.
+- WorkManager reminder scheduling.
+- Android BroadcastReceiver integration.
+- Native Android RatingBar integration.
+- Lifecycle-aware state collection.
+
+Local Android reminders and Firestore-based in-app notifications are separate mechanisms. Firebase Cloud Messaging is not implemented.
+
+## 8. Architecture Principles
+
+- Separation of UI, domain, and data responsibilities.
+- Centralized state management using StateFlow.
+- Asynchronous operations using Kotlin Coroutines.
+- Repository-based access to application data.
+- Real-time synchronization using Firestore listeners.
+- Transaction-based exchange operations.
+- Loading, error, and retry handling.
+
+This document describes the current application implementation rather than the original planned architecture.
