@@ -413,6 +413,15 @@ AI-assisted implementation and documentation should be reviewed and understood b
 
 **Limitation:** Testing requests for quantities greater than available stock was not applicable because the current application does not allow users to specify a requested quantity.
 
+
+### UI Testing
+
+- Implemented two automated UI tests using Jetpack Compose Testing.
+- Tested opening material listings and displaying the correct item details.
+- Tested the search functionality and verified that only matching materials were displayed.
+- Reviewed UI buttons, navigation, text readability, and scrolling behavior.
+- Tested the application on two different screen sizes using Pixel 8 and Small Phone emulators.
+- Both automated UI tests passed successfully on both emulators.
 ---
 
-**Project Material Exchange — Reuse More. Waste Less.**
+**Project Material Exchange – Reuse More. Waste Less.**
